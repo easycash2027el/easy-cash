@@ -76,6 +76,12 @@ def send_telegram(text, buttons=None):
     except Exception as e:
         print("Telegram error:", e)
 
+@app.route("/status/<int:app_id>")
+def check_status(app_id):
+    app = applications.get(app_id)
+    if not app:
+        return {"status": "not_found"}
+    return {"status": app["status"]}
 @app.route("/")
 def home():
     return render_template_string(HOME_PAGE)
