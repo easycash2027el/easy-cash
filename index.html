@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easy Cash - Apply</title>
+<style>
+body{font-family:Arial;background:#f3f0ff;margin:0;padding:20px}
+.box{background:white;max-width:420px;margin:auto;padding:25px;border-radius:15px;box-shadow:0 4px 15px rgba(0,0,0,0.1)}
+h1{color:#6a1b9a;text-align:center} p{text-align:center;color:#555}
+input{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:13px;background:#6a1b9a;color:white;border:none;border-radius:8px;font-size:16px;cursor:pointer}
+#msg{text-align:center;font-weight:bold;margin-top:15px}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>Easy Cash</h1>
+<p>Fast & Secure Loans</p>
+<div id="step1">
+<input id="name" placeholder="Full Name">
+<input id="phone" placeholder="Phone Number">
+<input id="amount" placeholder="Amount - e.g. 5000">
+<input id="id_number" placeholder="ID Number">
+<input id="whatsapp" placeholder="WhatsApp Number">
+<button onclick="submitForm()">Submit Application</button>
+</div>
+<div id="step2" style="display:none">
+<p>✅ Step 1 Approved! Enter the Verification Code we sent you on WhatsApp:</p>
+<input id="code" placeholder="Enter Verification Code">
+<button onclick="sendCode()">Verify Code</button>
+</div>
+<p id="msg"></p>
+</div>
+<script>
+let appId = "";
+async function submitForm(){
+  const data = {name: document.getElementById("name").value, phone: document.getElementById("phone").value, amount: document.getElementById("amount").value, id_number: document.getElementById("id_number").value, whatsapp: document.getElementById("whatsapp").value};
+  document.getElementById("msg").innerText = "Sending... Wait for approval...";
+  const r = await fetch("/submit", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(data)});
+  const j = await r.json(); appId = j.id; checkStatus();
+}
+async function sendCode(){
+  const code = document.getElementById("code").value;
+  document.getElementById("msg").innerText = "Checking code... Wait for approval...";
+  await fetch("/verify", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({id: appId, code: code})});
+  checkStatus();
+}
+async function checkStatus(){
+  const r = await fetch("/status/" + appId); const j = await r.json();
+  if(j.status === "approved_step1"){
+    document.getElementById("step1").style.display = "none";
+    document.getElementById("step2").style.display = "block";
+    document.getElementById("msg").innerText = "Step 1 Approved! Enter code.";
+  } else if(j.status === "approved_final"){
+    document.getElementById("msg").innerText = "🎉 FULLY APPROVED! Wait for disbursement."; return;
+  } else if(j.status === "rejected"){
+    document.getElementById("msg").innerText = "❌ Application Rejected."; return;
+  } else if(j.status === "wrong_code"){
+    document.getElementById("msg").innerText = "❌ Wrong Code! Type the correct code again.";
+    document.getElementById("step2").style.display = "block";
+  } else {
+    document.getElementById("msg").innerText = "⏳ Waiting for Admin approval in Telegram...";
+  }
+  setTimeout(checkStatus, 3000);
+}
+</script>
+</body>
+</html>
